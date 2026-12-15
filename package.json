@@ -1,6 +1,6 @@
 {
   "name": "@victor-studios/parse-price",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn \"1.234,56 €\", \"CHF 1'234.50\" or \"₹1,23,456\" into a number and a currency code, working out the decimal separator from context.",
   "license": "MIT",
   "author": "Victor Studios (https://github.com/victor-studios)",
