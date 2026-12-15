@@ -254,6 +254,7 @@ function isNegative(clean: string, number: Span, currency: CurrencySpan | null):
   } else if (currency && currency.start >= number.end && GLUE.test(clean.slice(number.end, currency.start))) {
     after = clean.slice(currency.end);
   }
+  const rawBefore = before;
   // A currency sign this library does not know may still sit between the sign and the number.
   before = before
     .trimEnd()
@@ -270,6 +271,15 @@ function isNegative(clean: string, number: Span, currency: CurrencySpan | null):
 
   const sign = before[before.length - 1];
   if (sign !== "-" && sign !== "\u2212") return false;
+  // "Total - $25.00": a hyphen with a space on each side after a word is a separator, not a sign.
+  if (
+    sign === "-" &&
+    /\s/.test(before[before.length - 2] ?? "") &&
+    /\s/.test(rawBefore[before.length] ?? "") &&
+    /[\p{L}\p{N}%)]$/u.test(before.slice(0, -1).trimEnd())
+  ) {
+    return false;
+  }
   // "10-20" and "10 - 20 €" are ranges, not negatives.
   const prior = before.slice(0, -1).trimEnd();
   return !/\d$/.test(prior);

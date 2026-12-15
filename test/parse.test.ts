@@ -166,6 +166,13 @@ describe("parseAmount: negatives", () => {
     expect(parseAmount("Sub-total 5.00")).toBe(5);
     expect(parseAmount("(incl. tax) 5.00")).toBe(5);
   });
+  it("does not read a spaced hyphen between a label and a price as a minus", () => {
+    expect(parseAmount("Total - $25.00")).toBe(25);
+    expect(parseAmount("Pro plan - $9.99/month")).toBe(9.99);
+    expect(parseAmount("Price - 12,50 €")).toBe(12.5);
+    expect(parseAmount("Total: - $5")).toBe(-5); // after a colon it is still a sign
+    expect(parseAmount("- 5 €")).toBe(-5);
+  });
 });
 
 describe("parsePrice: which number", () => {
