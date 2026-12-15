@@ -166,9 +166,38 @@ describe("parseAmount: negatives", () => {
     expect(parseAmount("Sub-total 5.00")).toBe(5);
     expect(parseAmount("(incl. tax) 5.00")).toBe(5);
   });
+  it("reads an en dash or minus sign before an amount as a minus", () => {
+    expect(parseAmount("\u2013$5")).toBe(-5);
+    expect(parseAmount("\u20135,00 €")).toBe(-5);
+    expect(parseAmount("Discount: \u2013$5.00")).toBe(-5);
+    expect(parseAmount("\u2212$5")).toBe(-5);
+    expect(parseAmount("Total \u2013 $25.00")).toBe(25); // spaced after a word: a separator
+    expect(parseAmount("$10 \u2013 $20")).toBe(10); // a range
+  });
+  it("reads a minus that closes the amount as a minus", () => {
+    expect(parseAmount("5.00-")).toBe(-5);
+    expect(parseAmount("5,00- €")).toBe(-5);
+    expect(parseAmount("1.234,50 -€")).toBe(-1234.5);
+    expect(parseAmount("12,50\u2212")).toBe(-12.5);
+    expect(parseAmount("$5.00-")).toBe(-5);
+    expect(parseAmount("5.00-10.00")).toBe(5); // a range
+    expect(parseAmount("€ 5,-")).toBe(5); // the Dutch "no cents" dash
+    expect(parseAmount("5 - 6")).toBe(5);
+  });
+  it("does not read a spaced hyphen between a label and a price as a minus", () => {
+    expect(parseAmount("Total - $25.00")).toBe(25);
+    expect(parseAmount("Pro plan - $9.99/month")).toBe(9.99);
+    expect(parseAmount("Price - 12,50 €")).toBe(12.5);
+    expect(parseAmount("Total: - $5")).toBe(-5); // after a colon it is still a sign
+    expect(parseAmount("- 5 €")).toBe(-5);
+  });
 });
 
 describe("parsePrice: which number", () => {
+  it("prefers the price after a symbol written before its number when both sides tie", () => {
+    expect(parsePrice("Pack of 3 R 20")).toMatchObject({ amount: 20, currency: "ZAR" });
+    expect(parsePrice("2 x $5.00")?.amount).toBe(5);
+  });
   it("prefers the number next to the currency", () => {
     expect(parsePrice("2 x $5.00")?.amount).toBe(5);
     expect(parsePrice("Order #1042 total: 59,90 €")?.amount).toBe(59.9);
@@ -348,5 +377,13 @@ describe("savings", () => {
     expect(savings(100, 79.99)).toBe(20.01);
     expect(savings(50, 60)).toBe(0);
     expect(savings(0.3, 0.1)).toBe(0.2);
+  });
+  it("throws a TypeError for anything but two finite numbers", () => {
+    expect(savings(10, 4)).toBe(6);
+    expect(savings(4, 10)).toBe(0);
+    expect(() => savings(Number.NaN, 1)).toThrow(TypeError);
+    expect(() => savings(1, Number.POSITIVE_INFINITY)).toThrow(TypeError);
+    expect(() => savings(null as unknown as number, 1)).toThrow(TypeError);
+    expect(() => savings("10" as unknown as number, 1)).toThrow(TypeError);
   });
 });
