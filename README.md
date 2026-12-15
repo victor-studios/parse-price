@@ -111,13 +111,16 @@ Just the amount.
 ## Currency detection
 
 - **ISO codes** (`USD`, `CHF`, `AED`, ...) must be uppercase whole words. `"all 5 items"` is not Albanian lek.
-- **Unambiguous symbols**: `€ ₹ ₽ ₺ ₴ ₪ ₫ ฿ ₱ ₦ zł Kč Ft RM Rp R$ US$ CA$ A$ NZ$ HK$ S$ NT$ MX$ CN¥ JP¥` and others. The full table is in [`src/currencies.ts`](src/currencies.ts).
-- **Ambiguous symbols** return the conventional default and set `currencyAmbiguous`: `$` → USD, `¥` → JPY, `£` → GBP, `kr` → SEK, `Rs` → INR. Use `preferredCurrencies`, or the page's own currency metadata, when it matters.
-- A dollar or yen sign decorated with letters this library does not know (`RD$`, `BR$`) is reported as `symbol` with `currency: null` rather than guessed as USD.
+- **Unambiguous symbols**: `€ ₹ ₽ ₺ ₴ ₪ ₫ ฿ ₱ ₦ zł Kč Ft RM Rp R$ RD$ Fr. US$ CA$ A$ NZ$ HK$ S$ NT$ MX$ CN¥ JP¥` and others. The full table is in [`src/currencies.ts`](src/currencies.ts).
+- **Ambiguous symbols** return the conventional default and set `currencyAmbiguous`: `$` → USD, `¥` → JPY, `£` → GBP, `kr` → SEK, `Rs` → INR, `DH` → MAD. Use `preferredCurrencies`, or the page's own currency metadata, when it matters.
+- A dollar or yen sign decorated with letters this library does not know (`$U`, `BR$`) is reported as `symbol` with `currency: null` rather than guessed as USD.
 
 ## Limits you should know about
 
-- **`1.234` and `1,234` are read as 1234.** A single separator followed by exactly three digits is treated as grouping, because on real shop pages that is far more common than a three-decimal price. For three-decimal currencies (KWD, BHD, OMR, TND, JOD) pass `decimalSeparator`.
+- **`1.234` and `1,234` are read as 1234.** A single separator followed by exactly three digits is treated as grouping, because on real shop pages that is far more common than a three-decimal price.
+- **Except for three-decimal currencies.** When the currency is KWD, BHD, OMR, TND or JOD (three minor units in [ISO 4217](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml)) and is not a guess, a single `.` followed by three digits is a decimal point: `"KWD 1.250"` is 1.25. A comma before three digits stays grouping (`"KWD 12,500"` is 12500), and an ambiguous symbol such as `﷼` does not trigger it unless `preferredCurrencies` or an ISO code in the text settles it. IQD and LYD also have three minor units but are left out, because their prices are usually whole numbers with a `.` for thousands. `decimalSeparator` always wins.
+- **A trailing minus is a sign only when nothing numeric follows.** `"5,00-"`, `"5.00 -"`, `"12.50- EUR"` and `"5,00- total"` are negative. `"5 - 3"`, `"5.00-10.00"` and `"$10 - $20"` are not. A spaced hyphen followed by a word (`"5,00 - Rabatt"`) is read as a separator, not a sign.
+- **`Fr.` and `DH` are abbreviations, and also other things.** `Fr.`/`fr.` (with the period, case as written) is read as CHF, following the CLDR narrow symbol; German also uses `Fr.` for "Frau" and "Freitag", so a date such as `"Fr. 13.12."` will be reported as CHF. `FR` without a period is not matched, because CLDR uses it for the Rwandan franc. `DH` (any case) is ambiguous between MAD and AED and defaults to MAD; `Dhs` is read as AED. `SFr.` and `$U` are not recognised yet.
 - **Amounts are JavaScript numbers.** That is fine for display and comparison; for accounting, convert to integer minor units yourself. `raw` gives you the original digits.
 - **One price per call.** With several prices in the text you get the first one that sits next to a currency. Pass the smallest element you can.
 - It does not read spelled-out amounts ("twenty dollars"), ranges as ranges, or cryptocurrencies.

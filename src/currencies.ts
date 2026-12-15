@@ -14,6 +14,15 @@ export const ISO_CODES: ReadonlySet<string> = new Set(
   ).split(" "),
 );
 
+/**
+ * Currencies whose ISO 4217 minor unit is 3, where "1.250" can mean one and a
+ * quarter. Source: ISO 4217 list one, published by SIX as maintenance agency,
+ * https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml
+ * IQD and LYD also have 3 minor units there but are left out: their prices are
+ * usually whole numbers written with a "." thousands separator.
+ */
+export const THREE_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set(["BHD", "JOD", "KWD", "OMR", "TND"]);
+
 export interface SymbolRule {
   /** The text to look for. */
   symbol: string;
@@ -50,6 +59,8 @@ export const SYMBOL_RULES: readonly SymbolRule[] = [
   { symbol: "NT$", codes: ["TWD"] },
   { symbol: "MX$", codes: ["MXN"] },
   { symbol: "R$", codes: ["BRL"], word: true },
+  // CLDR es-DO: https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/es-DO/currencies.json
+  { symbol: "RD$", codes: ["DOP"], word: true },
   { symbol: "CN¥", codes: ["CNY"] },
   { symbol: "JP¥", codes: ["JPY"] },
   // French puts the country after the sign: "12,00 $US".
@@ -106,5 +117,16 @@ export const SYMBOL_RULES: readonly SymbolRule[] = [
   { symbol: "Rp", codes: ["IDR"], word: true },
   { symbol: "TL", codes: ["TRY"], word: true },
   { symbol: "S/", codes: ["PEN"], word: true },
+  // Swiss franc, CLDR narrow symbol: "Fr." in de, de-CH, it-CH, gsw, rm; "fr." in fr and fr-CH.
+  // https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/de-CH/currencies.json
+  // https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/fr-CH/currencies.json
+  // Case-sensitive and only with the period: CLDR fr uses "FR" for the Rwandan franc.
+  { symbol: "Fr.", codes: ["CHF"], word: true },
+  { symbol: "fr.", codes: ["CHF"], word: true },
+  // Moroccan dirham "DH": Bank Al-Maghrib, e.g.
+  // https://www.bkam.ma/fr/Billets-et-monnaies/Billets-et-pieces-en-circulation/Billets-en-circulation/Serie-2023/Billet-de-100-dh
+  // UAE dirham "Dh" and "Dhs": https://u.ae/en/information-and-services/finance-and-investment/the-uae-national-currency
+  { symbol: "Dhs", codes: ["AED"], word: true, insensitive: true },
+  { symbol: "DH", codes: ["MAD", "AED"], word: true, insensitive: true },
   { symbol: "R", codes: ["ZAR"], word: true },
 ];
