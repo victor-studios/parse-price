@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Installing from GitHub (`npm install github:victor-studios/parse-price`) now builds the package through a `prepare` script, so the install is no longer empty.
+- Release workflow that publishes to npm with trusted publishing (OIDC) and provenance. See RELEASING.md.
 - `savings()` throws a `TypeError` unless both arguments are finite numbers; it used to return `NaN` or `Infinity`.
 
 ## [0.1.0] - 2026-12-15
