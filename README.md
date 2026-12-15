@@ -1,6 +1,7 @@
 # parse-price
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/parse-price/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/parse-price)
+[![npm](https://img.shields.io/npm/v/@victor-studios/parse-price)](https://www.npmjs.com/package/@victor-studios/parse-price)
 
 Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a currency code. The decimal separator is worked out from the text itself, so you do not need to know the page's locale.
 
@@ -15,8 +16,6 @@ Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a c
 ```sh
 npm install @victor-studios/parse-price
 ```
-
-The package is not published to npm yet, so that command will not work today. Until it is, install it from GitHub with `npm install github:victor-studios/parse-price`; npm builds it during the install.
 
 ## Quick start
 
