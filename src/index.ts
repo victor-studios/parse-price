@@ -1,4 +1,4 @@
-import { ISO_CODES, SYMBOL_RULES, type SymbolRule } from "./currencies.js";
+import { ISO_CODES, SYMBOL_RULES, type SymbolRule, THREE_DECIMAL_CURRENCIES } from "./currencies.js";
 
 export interface ParsePriceOptions {
   /**
@@ -48,10 +48,6 @@ export function parsePrice(text: string, options: ParsePriceOptions = {}): Parse
   if (!picked) return null;
   const { number, currency } = picked;
 
-  const value = toNumber(number.text, options.decimalSeparator);
-  if (value === null) return null;
-  const negative = isNegative(clean, number, currency);
-
   const candidates = currency?.codes ?? [];
   // "$5.00 CAD" or "CAD$5": an ISO code elsewhere in the text settles an ambiguous symbol.
   const stated =
@@ -60,13 +56,22 @@ export function parsePrice(text: string, options: ParsePriceOptions = {}): Parse
       : undefined;
   const preferred = stated ?? options.preferredCurrencies?.find((code) => candidates.includes(code));
   const resolved = preferred ?? candidates[0] ?? null;
+  const ambiguous = candidates.length > 1 && preferred === undefined;
+
+  // "KWD 1.250" is one and a quarter dinars: these currencies have three decimal places.
+  const threeDecimals = resolved !== null && !ambiguous && THREE_DECIMAL_CURRENCIES.has(resolved);
+  const decimal =
+    options.decimalSeparator ?? (threeDecimals && /^\d+\.\d{3}$/.test(number.text) ? "." : undefined);
+  const value = toNumber(number.text, decimal);
+  if (value === null) return null;
+  const negative = isNegative(clean, number, currency);
 
   return {
     amount: negative && value !== 0 ? -value : value,
     currency: resolved,
     symbol: currency?.text ?? null,
     candidates,
-    currencyAmbiguous: candidates.length > 1 && preferred === undefined,
+    currencyAmbiguous: ambiguous,
     raw: number.text,
   };
 }
@@ -273,8 +278,21 @@ function isNegative(clean: string, number: Span, currency: CurrencySpan | null):
     after = clean.slice(currency.end);
     rawAfter = after;
   }
-  // "5.00-" and "5.00 €-": a minus that closes the amount, with nothing after it.
-  if (/^[-\u2212]\s*\p{Sc}{0,3}\s*$/u.test(rawAfter)) return true;
+  // A minus that closes the amount: "5.00-", "5,00- total", "5.00 -", "5.00 €-".
+  // Never when another number follows ("5.00-10.00", "5 - 3", "$10 - $20").
+  const trailing = /^( ?)[-\u2212](.*)$/su.exec(rawAfter);
+  if (trailing) {
+    const spaced = trailing[1] === " ";
+    const rest = trailing[2] ?? "";
+    const next = rest.trimStart();
+    if (!/^(?:\p{Sc}{1,3}|[A-Z]{3})?\s*\d/u.test(next)) {
+      // At the end, or before a currency sign.
+      if (/^\p{Sc}{0,3}\s*$/u.test(next) || /^\p{Sc}/u.test(next)) return true;
+      // Touching the number and followed by a space: "5,00- total". A spaced
+      // hyphen before a word ("5,00 - Rabatt") is more likely a separator.
+      if (!spaced && /^\s/.test(rest)) return true;
+    }
+  }
   const rawBefore = before;
   // A currency sign this library does not know may still sit between the sign and the number.
   before = before

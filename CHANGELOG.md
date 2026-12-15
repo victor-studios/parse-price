@@ -4,7 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Currency symbols `RD$` (DOP), `Fr.` and `fr.` (CHF), `DH` (MAD or AED) and `Dhs` (AED).
+
 ### Fixed
+
+- `KWD 1.250` and the like now read 1.25 for the three-decimal currencies KWD, BHD, OMR, TND and JOD, when the currency is not a guess.
+- A minus after the amount followed by a space and a word or a currency (`5,00- total`, `12.50- EUR`) and a spaced trailing minus (`5.00 -`) are now read as negative.
 
 - A spaced hyphen between a label and a price (`Total - $25.00`, `Pro plan - $9.99/month`) is no longer read as a minus sign.
 - An en dash before an amount (`–$5`) and a minus that closes it (`5.00-`, `1.234,50 -€`) are now read as negative. Ranges (`5.00-10.00`, `$10 – $20`) and the Dutch `€ 5,-` are not.

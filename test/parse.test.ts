@@ -120,6 +120,38 @@ describe("parseAmount: the three-digit rule", () => {
   });
 });
 
+describe("parseAmount: three-decimal currencies", () => {
+  cases(
+    [
+      ["KWD 1.250", 1.25],
+      ["1.250 KWD", 1.25],
+      ["BHD 0.500", 0.5],
+      ["OMR 12.345", 12.345],
+      ["TND 7.900", 7.9],
+      ["JOD 1.000", 1],
+      ["KWD 1,250.500", 1250.5], // both separators: the last one is decimal, as before
+      ["KWD 12,500", 12500], // a comma before three digits stays grouping
+      ["KWD 1.250.000", 1250000], // a repeated "." groups thousands
+      ["KWD 12.50", 12.5],
+      ["USD 1.250", 1250], // other currencies keep the three-digit rule
+      ["IQD 25.000", 25000], // three minor units in ISO 4217, but left out on purpose
+      ["1.250", 1250], // no currency
+    ],
+    (text, expected) => {
+      expect(parseAmount(text)).toBe(expected);
+    },
+  );
+  it("only when the currency is not a guess", () => {
+    // "﷼" can mean SAR, IRR, OMR, QAR or YER.
+    expect(parseAmount("﷼ 1.250")).toBe(1250);
+    expect(parseAmount("﷼ 1.250", { preferredCurrencies: ["OMR"] })).toBe(1.25);
+    expect(parseAmount("﷼ 1.250 OMR")).toBe(1.25);
+  });
+  it("lets decimalSeparator win", () => {
+    expect(parseAmount("KWD 1.250", { decimalSeparator: "," })).toBe(1250);
+  });
+});
+
 describe("parseAmount: non-Latin digits", () => {
   cases(
     [
@@ -152,6 +184,14 @@ describe("parseAmount: negatives", () => {
       ["\u200f-١٢\u066b٥٠ ر.س", -12.5], // right-to-left mark before the sign
       ["-0.00", 0],
       ["(0,73 $MX)", -0.73], // French accounting format
+      ["5,00-", -5], // trailing minus
+      ["5.00 -", -5],
+      ["12.50- EUR", -12.5],
+      ["12.50 - EUR", -12.5],
+      ["5,00- total", -5],
+      ["5.00\u2212", -5], // U+2212 minus
+      ["5.00 \u2212 USD", -5],
+      ["$5.00 -", -5],
       ["-¤12.00", -12], // a sign we do not know still does not hide the minus
     ],
     (text, expected) => {
@@ -165,6 +205,14 @@ describe("parseAmount: negatives", () => {
     expect(parseAmount("$10 - $20")).toBe(10);
     expect(parseAmount("Sub-total 5.00")).toBe(5);
     expect(parseAmount("(incl. tax) 5.00")).toBe(5);
+    expect(parseAmount("5 - 3")).toBe(5);
+    expect(parseAmount("5.00 - 3.00")).toBe(5);
+    expect(parseAmount("5.00 -3.00")).toBe(5);
+    expect(parseAmount("5.00 \u2212 3")).toBe(5);
+    expect(parseAmount("$10-$20")).toBe(10);
+    expect(parseAmount("5,00 - Rabatt")).toBe(5); // a spaced hyphen before a word is a separator
+    expect(parseAmount("5.00-x")).toBe(5);
+    expect(parseAmount("€ 5,-")).toBe(5);
   });
   it("reads an en dash or minus sign before an amount as a minus", () => {
     expect(parseAmount("\u2013$5")).toBe(-5);
@@ -264,6 +312,12 @@ describe("parsePrice: currency", () => {
       ["88元", "CNY", "元"],
       ["15,000원", "KRW", "원"],
       ["د.إ 1,049", "AED", "د.إ"],
+      ["RD$ 1,250.00", "DOP", "RD$"],
+      ["RD$1,500.00", "DOP", "RD$"],
+      ["Fr. 12.50", "CHF", "Fr."],
+      ["12.50 Fr.", "CHF", "Fr."],
+      ["fr. 12.50", "CHF", "fr."],
+      ["150 Dhs", "AED", "Dhs"],
     ],
     (text, code, symbol) => {
       const p = parsePrice(text);
@@ -338,7 +392,7 @@ describe("parsePrice: currency", () => {
       symbol: "BR$",
       candidates: [],
     });
-    expect(parsePrice("RD$1,500.00")).toMatchObject({ amount: 1500, currency: null, symbol: "RD$" });
+    expect(parsePrice("$U 1.250")).toMatchObject({ amount: 1250, currency: null, symbol: "$U" });
     expect(parsePrice("12,00 $US")).toMatchObject({ amount: 12, currency: "USD", symbol: "$US" });
   });
 
@@ -350,6 +404,24 @@ describe("parsePrice: currency", () => {
     expect(parsePrice("5 lei")?.currency).toBe("RON");
     expect(parsePrice("Toys R Us: 12.00")?.currency).toBeNull();
     expect(parsePrice("Total 5")?.currency).toBeNull();
+    expect(parsePrice("SFr. 12.50")?.currency).toBeNull(); // not added: no source found
+    expect(parsePrice("Frankfurt 12.50")?.currency).toBeNull();
+    expect(parsePrice("FR 12.50")?.currency).toBeNull(); // CLDR fr uses "FR" for the Rwandan franc
+    expect(parsePrice("DHL 12.50")?.currency).toBeNull();
+    expect(parsePrice("ADHD kit 12.50")?.currency).toBeNull();
+    expect(parsePrice("Dhsomething 5")?.currency).toBeNull();
+  });
+
+  it("reads DH as Moroccan or UAE dirham", () => {
+    expect(parsePrice("100 DH")).toMatchObject({
+      amount: 100,
+      currency: "MAD",
+      symbol: "DH",
+      candidates: ["MAD", "AED"],
+      currencyAmbiguous: true,
+    });
+    expect(parsePrice("Dh 25")).toMatchObject({ currency: "MAD", currencyAmbiguous: true });
+    expect(parsePrice("100 DH", { preferredCurrencies: ["AED"] })?.currency).toBe("AED");
   });
 });
 
