@@ -1,5 +1,7 @@
 # parse-price
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/parse-price/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/parse-price)
+
 Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a currency code. The decimal separator is worked out from the text itself, so you do not need to know the page's locale.
 
 - Understands comma and dot decimals, dot/comma/space/apostrophe grouping, Indian lakh grouping, non-Latin digits (Arabic, Persian, Devanagari, Bengali, Thai, fullwidth and more) and the invisible characters `Intl.NumberFormat` puts in its output.
@@ -13,6 +15,8 @@ Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a c
 ```sh
 npm install @victor-studios/parse-price
 ```
+
+The package is not published to npm yet, so that command will not work today. Until it is, install it from GitHub with `npm install github:victor-studios/parse-price`; npm builds it during the install.
 
 ## Quick start
 
@@ -145,4 +149,4 @@ New symbols, failing real-world strings and locale fixes are welcome. See [CONTR
 
 [MIT](LICENSE) © Victor Studios
 
-Built by [Victor Studios](https://github.com/victor-studios). Used by [YepCodes](https://yepcodes.com) to read order totals at checkout.
+Built by [Victor Studios](https://github.com/victor-studios). Documentation: [victor-studios.github.io/open-source](https://victor-studios.github.io/open-source/packages/parse-price).

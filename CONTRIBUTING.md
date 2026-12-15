@@ -60,3 +60,7 @@ When writing tests or source, write invisible and look-alike characters as escap
 TypeScript strict, no runtime dependencies. Keep the public API small. Add a line under "Unreleased" in `CHANGELOG.md`.
 
 By contributing you agree that your contribution is licensed under the MIT licence of this project. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Response times
+
+This project is maintained by a small team. We read every issue and pull request, but replies are best effort and can take a few days. Small, focused pull requests with a test are the quickest to review and merge. For a security problem, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
