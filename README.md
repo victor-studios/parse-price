@@ -4,7 +4,7 @@ Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a c
 
 - Understands comma and dot decimals, dot/comma/space/apostrophe grouping, Indian lakh grouping, non-Latin digits (Arabic, Persian, Devanagari, Bengali, Thai, fullwidth and more) and the invisible characters `Intl.NumberFormat` puts in its output.
 - Returns the ISO 4217 code where it can be told, the symbol as written, and whether the symbol was ambiguous (`$`, `¥`, `kr`).
-- Negative amounts: `-$5`, `$-5`, `−5,00 €`, `($5.00)`.
+- Negative amounts: `-$5`, `$-5`, `−5,00 €`, `–$5`, `5.00-`, `($5.00)`. A hyphen or en dash with a space on each side after a word (`Total - $25`, `10 - 20`) is a separator, not a minus.
 - Picks the number next to the currency: `"2 x $5.00"` is 5, `"Save 20% — now $15"` is 15.
 - TypeScript, ESM and CommonJS, zero dependencies.
 
@@ -72,6 +72,7 @@ if (before !== null && after !== null) {
 | `€ 5,-` | 5 | EUR | Dutch/German "no cents" dash. |
 | `١٬٢٣٤٫٥٦ ر.س` | 1234.56 | SAR | Arabic-Indic digits and separators. |
 | `2 x $5.00` | 5 | USD (ambiguous) | The number touching the currency wins. |
+| `Pack of 3 R 20` | 20 | ZAR | Both numbers touch a symbol equally; the one after a leading symbol wins. |
 | `$5.00 CAD` | 5 | CAD | An ISO code in the text settles an ambiguous symbol. |
 | `(5,00 €)` | -5 | EUR | Accounting brackets. |
 
@@ -105,7 +106,7 @@ Just the amount.
 
 ### `savings(before, after) → number`
 
-`before - after`, rounded to two decimals, never negative.
+`before - after`, rounded to two decimals, never negative. Throws a `TypeError` unless both arguments are finite numbers (a `NaN` from a failed parse would otherwise pass through as a result).
 
 ## Currency detection
 

@@ -78,6 +78,14 @@ export function parseAmount(text: string, options: ParsePriceOptions = {}): numb
 
 /** The discount between two totals, rounded to cents. Never negative. */
 export function savings(before: number, after: number): number {
+  if (
+    typeof before !== "number" ||
+    typeof after !== "number" ||
+    !Number.isFinite(before) ||
+    !Number.isFinite(after)
+  ) {
+    throw new TypeError("savings(before, after) needs two finite numbers");
+  }
   return Math.max(0, Math.round((before - after) * 100) / 100);
 }
 
@@ -233,7 +241,14 @@ function pick(
             ? clean.slice(number.end, currency.start)
             : null;
       if (between === null || between.length > MAX_GAP || !GLUE.test(between)) continue;
-      if (!best || between.length < best.gap) best = { number, currency, gap: between.length };
+      // On a tie, a symbol written before its number wins: in "3 R 20" the 20 is the price.
+      const better =
+        !best ||
+        between.length < best.gap ||
+        (between.length === best.gap &&
+          currency.end <= number.start &&
+          best.currency.start >= best.number.end);
+      if (better) best = { number, currency, gap: between.length };
     }
   }
   if (best) return { number: best.number, currency: best.currency };
@@ -246,14 +261,20 @@ function pick(
 function isNegative(clean: string, number: Span, currency: CurrencySpan | null): boolean {
   let before = clean.slice(0, number.start);
   let after = clean.slice(number.end);
+  let rawAfter = after;
   if (currency && currency.end <= number.start && GLUE.test(clean.slice(currency.end, number.start))) {
     // "-$5", "$-5", "($5)": look on both sides of the leading symbol.
     const inner = clean.slice(currency.end, number.start);
-    if (/[-\u2212]/.test(inner)) return true;
+    if (/[-\u2212\u2013]/.test(inner)) return true;
     before = clean.slice(0, currency.start);
   } else if (currency && currency.start >= number.end && GLUE.test(clean.slice(number.end, currency.start))) {
+    // "1.234,50 -€": a minus between the number and its symbol.
+    if (/[-\u2212]/.test(clean.slice(number.end, currency.start))) return true;
     after = clean.slice(currency.end);
+    rawAfter = after;
   }
+  // "5.00-" and "5.00 €-": a minus that closes the amount, with nothing after it.
+  if (/^[-\u2212]\s*\p{Sc}{0,3}\s*$/u.test(rawAfter)) return true;
   const rawBefore = before;
   // A currency sign this library does not know may still sit between the sign and the number.
   before = before
@@ -270,10 +291,10 @@ function isNegative(clean: string, number: Span, currency: CurrencySpan | null):
   if (before.endsWith("(") && /^[^\d()]{0,8}\)/.test(after)) return true;
 
   const sign = before[before.length - 1];
-  if (sign !== "-" && sign !== "\u2212") return false;
-  // "Total - $25.00": a hyphen with a space on each side after a word is a separator, not a sign.
+  if (sign !== "-" && sign !== "\u2212" && sign !== "\u2013") return false;
+  // "Total - $25.00": a hyphen or en dash with a space on each side after a word is a separator, not a sign.
   if (
-    sign === "-" &&
+    sign !== "\u2212" &&
     /\s/.test(before[before.length - 2] ?? "") &&
     /\s/.test(rawBefore[before.length] ?? "") &&
     /[\p{L}\p{N}%)]$/u.test(before.slice(0, -1).trimEnd())
