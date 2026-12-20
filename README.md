@@ -1,7 +1,9 @@
 # parse-price
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/parse-price/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/parse-price)
+[![CI](https://github.com/victor-studios/parse-price/actions/workflows/ci.yml/badge.svg)](https://github.com/victor-studios/parse-price/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@victor-studios/parse-price)](https://www.npmjs.com/package/@victor-studios/parse-price)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/parse-price/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/parse-price)
 
 Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a currency code. The decimal separator is worked out from the text itself, so you do not need to know the page's locale.
 
@@ -139,6 +141,10 @@ Just the amount.
 - **[currency.js](https://github.com/scurker/currency.js)** is for money arithmetic and formatting without float errors. It accepts strings, but you tell it the `separator` and `decimal`; it does not work them out. It pairs well with this library: parse here, calculate there.
 - **[accounting.js](https://github.com/openexchangerates/accounting.js)** has `unformat()`, which takes the decimal separator as an argument rather than detecting it, and does not report a currency.
 - **`Intl.NumberFormat`** formats numbers for any locale but has no parse method.
+
+## Related
+
+[coupon-field-finder](https://github.com/victor-studios/coupon-field-finder) (find the coupon box and order total on a checkout page); [affiliate-stand-down](https://github.com/victor-studios/affiliate-stand-down) (detect affiliate referrals in a browser extension).
 
 ## Contributing
 
