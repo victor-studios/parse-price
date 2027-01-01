@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
+### Added
+
+- Multipliers next to a currency: `$1.2M` is 1200000 and `5k €` is 5000. They used to read 1.2 and 5.
+- Cents: `99¢` is 0.99. It used to read 99 with no currency.
+- Local symbols for more than 30 currencies, among them `Ksh`, `đ`, `FCFA`, `J$`, `EC$`, `KD`, `د.ك` and `ر.ق`.
+
+### Fixed
+
+- `$1,250 JMD`, `MOP$1,250` and the same for other dollar and peso currencies were reported as USD although the text names the currency. `candidates` for `$` now lists all currencies written with that sign.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

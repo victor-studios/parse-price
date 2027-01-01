@@ -9,6 +9,7 @@ Turn `"1.234,56 €"`, `"CHF 1'234.50"` or `"₹1,23,456"` into a number and a c
 
 - Understands comma and dot decimals, dot/comma/space/apostrophe grouping, Indian lakh grouping, non-Latin digits (Arabic, Persian, Devanagari, Bengali, Thai, fullwidth and more) and the invisible characters `Intl.NumberFormat` puts in its output.
 - Returns the ISO 4217 code where it can be told, the symbol as written, and whether the symbol was ambiguous (`$`, `¥`, `kr`).
+- Short and small amounts: `$1.2M`, `5k €`, `€1.5bn` and `99¢`.
 - Negative amounts: `-$5`, `$-5`, `−5,00 €`, `–$5`, `5.00-`, `($5.00)`. A hyphen or en dash with a space on each side after a word (`Total - $25`, `10 - 20`) is a separator, not a minus.
 - Picks the number next to the currency: `"2 x $5.00"` is 5, `"Save 20% — now $15"` is 15.
 - TypeScript, ESM and CommonJS, zero dependencies.
@@ -79,6 +80,8 @@ if (before !== null && after !== null) {
 | `2 x $5.00` | 5 | USD (ambiguous) | The number touching the currency wins. |
 | `Pack of 3 R 20` | 20 | ZAR | Both numbers touch a symbol equally; the one after a leading symbol wins. |
 | `$5.00 CAD` | 5 | CAD | An ISO code in the text settles an ambiguous symbol. |
+| `$1.2M` | 1200000 | USD (ambiguous) | `k`, `M`, `B` or `bn` straight after the number, next to a currency. |
+| `99¢` | 0.99 | USD (ambiguous) | Cents are returned in major units. |
 | `(5,00 €)` | -5 | EUR | Accounting brackets. |
 
 ## API
@@ -128,6 +131,9 @@ Just the amount.
 - **`Fr.` and `DH` are abbreviations, and also other things.** `Fr.`/`fr.` (with the period, case as written) is read as CHF, following the CLDR narrow symbol; German also uses `Fr.` for "Frau" and "Freitag", so a date such as `"Fr. 13.12."` will be reported as CHF. `FR` without a period is not matched, because CLDR uses it for the Rwandan franc. `DH` (any case) is ambiguous between MAD and AED and defaults to MAD; `Dhs` is read as AED. `SFr.` and `$U` are not recognised yet.
 - **Amounts are JavaScript numbers.** That is fine for display and comparison; for accounting, convert to integer minor units yourself. `raw` gives you the original digits.
 - **One price per call.** With several prices in the text you get the first one that sits next to a currency. Pass the smallest element you can.
+- **Multipliers count only next to a currency.** `k`, `K`, `M`, `B` and `bn` must touch the number: `"$3k"` is 3000, `"4K TV $300"` is 300 and `"$5 M"` is 5. Lower-case `m`, `million` and the Japanese `万` are not read.
+- **British pence are not read.** `"99p"` is 99 with no currency, because `1080p` looks the same.
+- **Some local symbols are left out** because they are also ordinary words or letters, such as `K`, `L`, `P`, `Q`, `DA` and `DT`. These return the amount with `currency: null`.
 - It does not read spelled-out amounts ("twenty dollars"), ranges as ranges, or cryptocurrencies.
 - It does not convert between currencies.
 

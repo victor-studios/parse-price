@@ -38,9 +38,15 @@ export interface SymbolRule {
    * instead of guessed.
    */
   decorated?: boolean;
+  /** One hundredth of the currency, written straight after the number: "99¢". */
+  cents?: boolean;
 }
 
-const DOLLAR = ["USD", "CAD", "AUD", "NZD", "MXN", "SGD", "HKD", "ARS", "CLP", "COP", "TWD"] as const;
+/** Every currency that CLDR or its own country writes with a bare "$", the most common first. */
+const DOLLAR = (
+  "USD CAD AUD NZD MXN SGD HKD ARS CLP COP TWD " +
+  "BBD BMD BND BSD BZD CUP DOP FJD GYD JMD KYD LRD MOP NAD SBD SRD TTD UYU XCD"
+).split(" ");
 
 /**
  * Currency symbols and local abbreviations. Country-prefixed forms ("US$", "CA$")
@@ -61,6 +67,14 @@ export const SYMBOL_RULES: readonly SymbolRule[] = [
   { symbol: "R$", codes: ["BRL"], word: true },
   // CLDR es-DO: https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-numbers-full/main/es-DO/currencies.json
   { symbol: "RD$", codes: ["DOP"], word: true },
+  { symbol: "EC$", codes: ["XCD"], word: true },
+  { symbol: "J$", codes: ["JMD"], word: true },
+  { symbol: "TT$", codes: ["TTD"], word: true },
+  { symbol: "BZ$", codes: ["BZD"], word: true },
+  { symbol: "N$", codes: ["NAD"], word: true },
+  { symbol: "MOP$", codes: ["MOP"], word: true },
+  { symbol: "GH₵", codes: ["GHS"], word: true },
+  { symbol: "GH¢", codes: ["GHS"], word: true },
   { symbol: "CN¥", codes: ["CNY"] },
   { symbol: "JP¥", codes: ["JPY"] },
   // French puts the country after the sign: "12,00 $US".
@@ -72,6 +86,7 @@ export const SYMBOL_RULES: readonly SymbolRule[] = [
   { symbol: "$HK", codes: ["HKD"] },
   // Single symbols.
   { symbol: "$", codes: DOLLAR, decorated: true },
+  { symbol: "¢", codes: ["USD", "CAD", "AUD", "NZD"], cents: true },
   { symbol: "€", codes: ["EUR"] },
   { symbol: "£", codes: ["GBP", "EGP", "LBP", "GIP", "FKP", "SHP", "SYP"], decorated: true },
   { symbol: "¥", codes: ["JPY", "CNY"], decorated: true },
@@ -88,6 +103,8 @@ export const SYMBOL_RULES: readonly SymbolRule[] = [
   { symbol: "₴", codes: ["UAH"] },
   { symbol: "₪", codes: ["ILS"] },
   { symbol: "₫", codes: ["VND"] },
+  // The letter that Vietnamese shops type instead of the sign: "1.200.000đ".
+  { symbol: "đ", codes: ["VND"], word: true, insensitive: true },
   { symbol: "฿", codes: ["THB"] },
   { symbol: "₱", codes: ["PHP"] },
   { symbol: "₦", codes: ["NGN"] },
@@ -103,6 +120,37 @@ export const SYMBOL_RULES: readonly SymbolRule[] = [
   { symbol: "﷼", codes: ["SAR", "IRR", "OMR", "QAR", "YER"] },
   { symbol: "د.إ", codes: ["AED"] },
   { symbol: "ر.س", codes: ["SAR"] },
+  // Local symbols from CLDR, as Intl.NumberFormat writes them in the country's own locale.
+  { symbol: "د.ك", codes: ["KWD"], word: true },
+  { symbol: "د.ب", codes: ["BHD"], word: true },
+  { symbol: "ر.ع", codes: ["OMR"], word: true },
+  { symbol: "د.أ", codes: ["JOD"], word: true },
+  { symbol: "ر.ق", codes: ["QAR"], word: true },
+  { symbol: "ج.م", codes: ["EGP"], word: true },
+  { symbol: "ل.ل", codes: ["LBP"], word: true },
+  { symbol: "د.ع", codes: ["IQD"], word: true },
+  { symbol: "ریال", codes: ["IRR"], word: true },
+  { symbol: "؋", codes: ["AFN"] },
+  { symbol: "៛", codes: ["KHR"] },
+  { symbol: "֏", codes: ["AMD"] },
+  { symbol: "ብር", codes: ["ETB"], word: true },
+  { symbol: "රු", codes: ["LKR"] },
+  { symbol: "नेरू", codes: ["NPR"] },
+  { symbol: "soʻm", codes: ["UZS"], word: true, insensitive: true },
+  { symbol: "Ksh", codes: ["KES"], word: true, insensitive: true },
+  { symbol: "TSh", codes: ["TZS"], word: true, insensitive: true },
+  { symbol: "USh", codes: ["UGX"], word: true, insensitive: true },
+  { symbol: "F CFA", codes: ["XOF", "XAF"], word: true },
+  { symbol: "FCFA", codes: ["XOF", "XAF"], word: true },
+  { symbol: "CFA", codes: ["XOF", "XAF"], word: true },
+  { symbol: "Gs.", codes: ["PYG"], word: true },
+  { symbol: "B/.", codes: ["PAB"], word: true },
+  { symbol: "Bs", codes: ["BOB", "VES"], word: true },
+  { symbol: "Kz", codes: ["AOA"], word: true },
+  { symbol: "MTn", codes: ["MZN"], word: true },
+  { symbol: "Lekë", codes: ["ALL"], word: true },
+  // Latin letters for the Kuwaiti dinar, next to the Arabic symbol on English pages.
+  { symbol: "KD", codes: ["KWD"], word: true },
   // Letter abbreviations.
   { symbol: "zł", codes: ["PLN"], word: true, insensitive: true },
   { symbol: "Kč", codes: ["CZK"], word: true, insensitive: true },
