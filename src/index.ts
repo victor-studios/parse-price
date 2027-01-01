@@ -27,7 +27,7 @@ export interface ParsedPrice {
   candidates: readonly string[];
   /** True when `currency` is a best guess among several `candidates`. */
   currencyAmbiguous: boolean;
-  /** The number exactly as it appeared in the (normalised) text, e.g. "1.234,56". */
+  /** The number exactly as it appeared in the (normalised) text, e.g. "1.234,56", or "1.2" for "$1.2M". */
   raw: string;
 }
 
@@ -46,7 +46,7 @@ export function parsePrice(text: string, options: ParsePriceOptions = {}): Parse
 
   const picked = pick(clean, numbers, currencies);
   if (!picked) return null;
-  const { number, currency } = picked;
+  const { number, currency, touching } = picked;
 
   const candidates = currency?.codes ?? [];
   // "$5.00 CAD" or "CAD$5": an ISO code elsewhere in the text settles an ambiguous symbol.
@@ -62,8 +62,11 @@ export function parsePrice(text: string, options: ParsePriceOptions = {}): Parse
   const threeDecimals = resolved !== null && !ambiguous && THREE_DECIMAL_CURRENCIES.has(resolved);
   const decimal =
     options.decimalSeparator ?? (threeDecimals && /^\d+\.\d{3}$/.test(number.text) ? "." : undefined);
-  const value = toNumber(number.text, decimal);
-  if (value === null) return null;
+  const written = toNumber(number.text, decimal);
+  if (written === null) return null;
+  // "$1.2M" and "99¢". A multiplier away from a currency is something else, such as "4K TV".
+  const value = shift(written, currency?.cents ? -2 : touching ? number.exponent : 0);
+  if (!Number.isFinite(value)) return null;
   const negative = isNegative(clean, number, currency);
 
   return {
@@ -133,9 +136,17 @@ interface Span {
   start: number;
   end: number;
 }
+interface NumberSpan extends Span {
+  /** Power of ten of a multiplier straight after the digits: 6 for "1.2M". `end` is after the multiplier. */
+  exponent: number;
+}
 interface CurrencySpan extends Span {
   codes: readonly string[];
+  cents: boolean;
 }
+
+/** Lower-case "m" is left out, because it is also metres. */
+const MULTIPLIER = /^(?:([kK])|M|(B|bn))(?![\p{L}\p{N}])/u;
 
 /**
  * Either groups of three joined by spaces or apostrophes with an optional decimal
@@ -146,14 +157,20 @@ interface CurrencySpan extends Span {
 const NUMBER =
   /\d{1,3}(?:[ '\u2019\u02bc]\d{3}(?!\d))+(?:[.,\u066b]\d+)?|\d+(?:[.,\u066b\u066c]\d+)*|(?<![\d.,])\.\d+/g;
 
-function findNumbers(clean: string): Span[] {
-  const out: Span[] = [];
+function findNumbers(clean: string): NumberSpan[] {
+  const out: NumberSpan[] = [];
   for (const m of clean.matchAll(NUMBER)) {
     const start = m.index;
     const end = start + m[0].length;
     // "20%" is a rate, not a price.
     if (/^ ?[%\u066a\uff05]/.test(clean.slice(end, end + 2))) continue;
-    out.push({ text: m[0], start, end });
+    const multiplier = MULTIPLIER.exec(clean.slice(end, end + 3));
+    out.push({
+      text: m[0],
+      start,
+      end: end + (multiplier?.[0].length ?? 0),
+      exponent: multiplier ? (multiplier[1] ? 3 : multiplier[2] ? 9 : 6) : 0,
+    });
   }
   return out;
 }
@@ -179,7 +196,7 @@ function findCurrencies(clean: string): CurrencySpan[] {
     if (!ISO_CODES.has(m[0])) continue;
     if (isLetter(clean[start - 1]) || isLetter(clean[end])) continue;
     // "USD$" and similar are handled by the symbol pass touching the code.
-    if (claim(start, end)) out.push({ text: m[0], start, end, codes: [m[0]] });
+    if (claim(start, end)) out.push({ text: m[0], start, end, codes: [m[0]], cents: false });
   }
 
   const lower = clean.toLowerCase();
@@ -192,6 +209,8 @@ function findCurrencies(clean: string): CurrencySpan[] {
       if (start === -1) break;
       const end = start + needle.length;
       from = start + 1;
+      // "¢1,200" is not cents.
+      if (rule.cents && !/\d ?$/.test(clean.slice(0, start))) continue;
       if (rule.word) {
         // Letter-like symbols must stand alone: "kr" yes, "krona" or "Nkr" no.
         if (isLetter(clean[start - 1])) continue;
@@ -208,11 +227,19 @@ function findCurrencies(clean: string): CurrencySpan[] {
         if (claim(start, end)) {
           claim(s, start);
           claim(end, e);
-          out.push({ text: clean.slice(s, e), start: s, end: e, codes: [] });
+          out.push({ text: clean.slice(s, e), start: s, end: e, codes: [], cents: false });
         }
         continue;
       }
-      if (claim(start, end)) out.push({ text: clean.slice(start, end), start, end, codes: rule.codes });
+      if (claim(start, end)) {
+        out.push({
+          text: clean.slice(start, end),
+          start,
+          end,
+          codes: rule.codes,
+          cents: rule.cents === true,
+        });
+      }
     }
   }
   return out.sort((a, b) => a.start - b.start);
@@ -228,15 +255,15 @@ const MAX_GAP = 4;
 
 function pick(
   clean: string,
-  numbers: Span[],
+  numbers: NumberSpan[],
   currencies: CurrencySpan[],
-): { number: Span; currency: CurrencySpan | null } | null {
+): { number: NumberSpan; currency: CurrencySpan | null; touching: boolean } | null {
   const first = numbers[0];
   if (!first) return null;
-  if (currencies.length === 0) return { number: first, currency: null };
+  if (currencies.length === 0) return { number: first, currency: null, touching: false };
 
   // Prefer the number that sits right next to a currency: "2 x $5.00" is 5, not 2.
-  let best: { number: Span; currency: CurrencySpan; gap: number } | null = null;
+  let best: { number: NumberSpan; currency: CurrencySpan; gap: number } | null = null;
   for (const number of numbers) {
     for (const currency of currencies) {
       const between =
@@ -256,11 +283,11 @@ function pick(
       if (better) best = { number, currency, gap: between.length };
     }
   }
-  if (best) return { number: best.number, currency: best.currency };
+  if (best) return { number: best.number, currency: best.currency, touching: true };
 
   // No currency touches a number ("Total (EUR): 12,00"): first number, first currency.
   // A lone capital "R" far from the number is more likely a word than rand.
-  return { number: first, currency: currencies.find((c) => c.text !== "R") ?? null };
+  return { number: first, currency: currencies.find((c) => c.text !== "R") ?? null, touching: false };
 }
 
 function isNegative(clean: string, number: Span, currency: CurrencySpan | null): boolean {
@@ -349,6 +376,13 @@ function toNumber(raw: string, forced?: "." | ","): number | null {
     num = num.replace(/[.,]/g, "");
   }
   return finite(num);
+}
+
+/** Multiply by a power of ten through the decimal text, so that 4.35 with two places stays 435. */
+function shift(value: number, exponent: number): number {
+  if (exponent === 0) return value;
+  const [digits, own = "0"] = String(value).split("e");
+  return Number(`${digits}e${Number(own) + exponent}`);
 }
 
 function finite(num: string): number | null {
